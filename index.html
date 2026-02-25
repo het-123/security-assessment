@@ -1,0 +1,444 @@
+```html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>V/SH Badge Security Assessment</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      padding: 32px;
+      max-width: 700px;
+      width: 100%;
+    }
+    h2 { color: #0073e6; margin-bottom: 6px; font-size: 22px; }
+    .subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+    label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; font-size: 14px; }
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border 0.2s;
+    }
+    input:focus, select:focus { border-color: #0073e6; }
+    .question-block {
+      background: #f8fafc;
+      border: 1px solid #e0e7ef;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .lang-line { margin-bottom: 6px; font-size: 15px; line-height: 1.6; }
+    .lang-label {
+      font-weight: bold;
+      color: #0073e6;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-right: 6px;
+      background: #e8f0fe;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .btn-group { margin-top: 14px; display: flex; gap: 12px; }
+    .btn-group button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid #ccc;
+      font-size: 15px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.2s;
+    }
+    .btn-group button.sel-yes { background: #28a745; color: #fff; border-color: #28a745; }
+    .btn-group button.sel-no  { background: #dc3545; color: #fff; border-color: #dc3545; }
+    .primary-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: #0073e6;
+      color: #fff;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s;
+    }
+    .primary-btn:hover { background: #005bb5; }
+    .primary-btn:disabled { background: #aaa; cursor: not-allowed; }
+    .msg { margin-top: 16px; padding: 14px; border-radius: 8px; font-size: 15px; text-align: center; }
+    .msg.error   { background: #fdecea; color: #c0392b; }
+    .msg.warning { background: #fff8e1; color: #856404; }
+    .msg.success { background: #e6f4ea; color: #1a6e2e; }
+    .attempt-badge {
+      display: inline-block;
+      background: #e8f0fe;
+      color: #1a56db;
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+    .hidden { display: none; }
+    .result-icon { font-size: 48px; text-align: center; margin-bottom: 12px; }
+    .result-detail { font-size: 14px; color: #555; margin-top: 10px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+
+<!-- ===================== REGISTRATION PAGE ===================== -->
+<div class="card" id="reg-page">
+  <h2>&#128203; V/SH Badge Security Assessment</h2>
+  <p class="subtitle">Please fill in your details before starting the assessment.</p>
+
+  <label for="visitorName">Full Name *</label>
+  <input type="text" id="visitorName" placeholder="Enter your full name" />
+
+  <label for="companyName">Company Name *</label>
+  <input type="text" id="companyName" placeholder="Enter your company name" />
+
+  <label for="siteName">Site *</label>
+  <input type="text" id="siteName" placeholder="Enter site name (e.g. BOM1, HYD2)" />
+
+  <label for="cardType">Card Type *</label>
+  <select id="cardType">
+    <option value="">-- Select Card Type --</option>
+    <option value="Visitor Badge (V)">Visitor Badge (V)</option>
+    <option value="Smart Hand Badge (SH)">Smart Hand Badge (SH)</option>
+  </select>
+
+  <div id="reg-error" class="msg error hidden">&#9888;&#65039; Please fill in all fields.</div>
+  <button class="primary-btn" onclick="startQuiz()">Start Assessment &#8594;</button>
+</div>
+
+<!-- ===================== QUIZ PAGE ===================== -->
+<div class="card hidden" id="quiz-page">
+  <h2>&#128737;&#65039; Security Assessment</h2>
+  <p class="subtitle">Answer all 3 questions correctly to pass. Wrong answers will reshuffle the assessment.</p>
+  <div class="attempt-badge" id="attempt-label">Attempt: 1</div>
+  <div id="quiz-container"></div>
+  <div id="quiz-error" class="msg error hidden"></div>
+  <button class="primary-btn" id="submit-btn" onclick="submitQuiz()">Submit Answers</button>
+  <div id="quiz-msg" class="msg hidden"></div>
+</div>
+
+<!-- ===================== RESULT PAGE ===================== -->
+<div class="card hidden" id="result-page">
+  <div class="result-icon">&#127881;</div>
+  <h2 style="text-align:center; color:#28a745;">Assessment Passed!</h2>
+  <div id="result-detail" class="result-detail"></div>
+  <div id="result-msg" class="msg success" style="margin-top:16px;">&#10003; Your responses have been recorded. Thank you!</div>
+</div>
+
+<script>
+  // ============================================================
+  // ALL 22 QUESTIONS — EN / HI / MR with correct answers
+  // ============================================================
+  const allQuestions = [
+    {
+      en: "Alarm will trigger if the door is opened for more than one minute",
+      hi: "दरवाजा एक मिनट से अधिक समय तक खुला रहने पर अलार्म बजेगा",
+      mr: "दार एक मिनिटापेक्षा जास्त काळ उघडे राहिल्यास अलार्म वाजेल",
+      correct: "Yes"
+    },
+    {
+      en: "You can't tailgate behind another person without badging",
+      hi: "आप बिना बैज के किसी अन्य व्यक्ति के पीछे प्रवेश नहीं कर सकते।",
+      mr: "आपण बॅज न वापरता दुसऱ्या व्यक्तीच्या मागे प्रवेश करू शकत नाही",
+      correct: "Yes"
+    },
+    {
+      en: "Before I start the badging procedure, I should quickly enter my PIN and open the door immediately",
+      hi: "बैजिंग प्रक्रिया शुरू करने से पहले, मुझे तुरंत अपना पिन दर्ज करके दरवाजा खोलना चाहिए।",
+      mr: "बॅजिंग प्रक्रिया सुरू करण्यापूर्वी, मी त्वरित माझा पिन टाकून दार उघडले पाहिजे",
+      correct: "No"
+    },
+    {
+      en: "When the card reader flashes red, I should call the security personnel for help",
+      hi: "जब कार्ड रीडर लाल चमकता है, तो मुझे मदद के लिए सुरक्षा कर्मियों को बुलाना चाहिए।",
+      mr: "कार्ड रीडर लाल दिसत असेल तर मी सुरक्षा कर्मचाऱ्यांना मदतीसाठी बोलवले पाहिजे",
+      correct: "Yes"
+    },
+    {
+      en: "Waiting for the green light to flash for 1 second before opening the door can prevent triggering a Door Forced Open (DFO) alarm",
+      hi: "दरवाजा खोलने से पहले 1 सेकंड के लिए हरी बत्ती के चमकने का इंतजार करने से डोर फोर्स्ड ओपन (DFO) अलार्म को रोका जा सकता है।",
+      mr: "दार उघडण्यापूर्वी 1 सेकंद हिरवा दिवा चमकण्याची वाट पाहिल्यास दार जबरदस्तीने उघडण्याचा (DFO) अलार्म वाजण्यापासून रोखू शकतो",
+      correct: "Yes"
+    },
+    {
+      en: "If I swiped my badge twice on the same reader in data hall it will not generate any alarm",
+      hi: "यदि मैंने डेटा हॉल में एक ही रीडर पर अपना बैज दो बार स्वाइप किया तो कोई अलार्म नहीं बजेगा।",
+      mr: "डेटा हॉलमध्ये एकाच रीडरवर माझा बॅज दोनदा स्वाइप केल्यास कोणताही अलार्म वाजणार नाही",
+      correct: "No"
+    },
+    {
+      en: "I can open door more than 60 seconds",
+      hi: "मैं दरवाजे को 60 सेकंड से अधिक समय तक खुला रख सकता/सकती हूं।",
+      mr: "मी दार 60 सेकंदांपेक्षा जास्त काळ उघडे ठेवू शकतो/शकते",
+      correct: "No"
+    },
+    {
+      en: "I can't allow my team mate to enter inside office area on my badge",
+      hi: "मैं अपने बैज पर अपने टीम मेट को कार्यालय क्षेत्र में प्रवेश करने की अनुमति नहीं दे सकता/सकती।",
+      mr: "मी माझ्या बॅजवर माझ्या टीम मेटला कार्यालयात प्रवेश करू देऊ शकत नाही",
+      correct: "Yes"
+    },
+    {
+      en: "In case of fire alarm I can press EDR (Emergency Door Release)",
+      hi: "आग का अलार्म बजने पर मैं EDR (इमरजेंसी डोर रिलीज) दबा सकता/सकती हूं।",
+      mr: "आग लागल्याच्या अलार्मच्या वेळी मी EDR (इमर्जन्सी डोर रिलीज) दाबू शकतो/शकते",
+      correct: "Yes"
+    },
+    {
+      en: "In case I caused Badge holder caused alarm (HEA) I should call SCR",
+      hi: "यदि मैंने बैज होल्डर अलार्म (HEA) का कारण बना तो मुझे SCR को कॉल करना चाहिए।",
+      mr: "मी बॅज होल्डर अलार्म (HEA) झाल्यास मी SCR ला कॉल केला पाहिजे",
+      correct: "Yes"
+    },
+    {
+      en: "I can forcefully open the door if door is not opening",
+      hi: "यदि दरवाजा नहीं खुल रहा है तो मैं जबरदस्ती दरवाजा खोल सकता हूं।",
+      mr: "दार उघडत नसेल तर मी जबरदस्तीने दार उघडू शकतो",
+      correct: "No"
+    },
+    {
+      en: "I can take photographs from my mobile phone",
+      hi: "मैं अपने मोबाइल फोन से फोटो ले सकता हूं।",
+      mr: "मी माझ्या मोबाईल फोनमधून फोटो काढू शकतो",
+      correct: "No"
+    },
+    {
+      en: "When the door is stuck try not to open forcefully",
+      hi: "जब दरवाजा फंस जाए तो जबरदस्ती खोलने की कोशिश न करें।",
+      mr: "दार अडकले असताना जबरदस्तीने उघडण्याचा प्रयत्न करू नका",
+      correct: "Yes"
+    },
+    {
+      en: "When I am moving material I can open door as long as I want",
+      hi: "जब मैं सामग्री ले जा रहा हूं तो मैं जितनी देर चाहूं दरवाजा खुला रख सकता हूं।",
+      mr: "मी सामान हलवत असताना मला हवे तितका वेळ दार उघडे ठेवू शकतो",
+      correct: "No"
+    },
+    {
+      en: "I can bring food inside data hall",
+      hi: "मैं डेटा हॉल के अंदर खाना ला सकता हूं।",
+      mr: "मी डेटा हॉलमध्ये अन्न आणू शकतो",
+      correct: "No"
+    },
+    {
+      en: "Visitor can work alone inside YZ area",
+      hi: "विजिटर YZ एरिया में अकेले काम कर सकता है।",
+      mr: "भेटकरू YZ क्षेत्रात एकटा काम करू शकतो",
+      correct: "No"
+    },
+    {
+      en: "If you lose your badge, you should immediately report it to Security",
+      hi: "यदि आपका बैज खो जाता है, तो आपको तुरंत सुरक्षा को रिपोर्ट करना चाहिए।",
+      mr: "तुमचा बॅज हरवल्यास, तुम्ही लगेच सुरक्षा विभागाला कळवले पाहिजे",
+      correct: "Yes"
+    },
+    {
+      en: "It's acceptable to hold doors open for colleagues who forgot their badges",
+      hi: "जिन सहयोगियों ने अपना बैज भूल गए हैं उनके लिए दरवाजा खुला रखना स्वीकार्य है।",
+      mr: "ज्या सहकाऱ्यांनी त्यांचे बॅज विसरले आहेत त्यांच्यासाठी दार उघडे ठेवणे स्वीकार्य आहे",
+      correct: "No"
+    },
+    {
+      en: "You can bring vendor laptop into the red zone without CICO Exception",
+      hi: "आप CICO एक्सेप्शन के बिना रेड जोन में वेंडर लैपटॉप ला सकते हैं।",
+      mr: "तुम्ही CICO एक्सेप्शनशिवाय रेड झोनमध्ये व्हेंडर लॅपटॉप आणू शकता",
+      correct: "No"
+    },
+    {
+      en: "Only one person at a time can transit through the metal detector",
+      hi: "एक समय में केवल एक व्यक्ति मेटल डिटेक्टर से गुजर सकता है।",
+      mr: "एका वेळी फक्त एक व्यक्ती मेटल डिटेक्टरमधून जाऊ शकते",
+      correct: "Yes"
+    },
+    {
+      en: "If you witness a security incident, you should immediately contact your local security team",
+      hi: "यदि आप कोई सुरक्षा घटना देखते हैं, तो आपको तुरंत अपनी स्थानीय सुरक्षा टीम से संपर्क करना चाहिए।",
+      mr: "तुम्ही सुरक्षा घटना पाहिल्यास, तुम्ही त्वरित तुमच्या स्थानिक सुरक्षा टीमशी संपर्क साधला पाहिजे",
+      correct: "Yes"
+    }
+  ];
+
+  // ============================================================
+  // Google Apps Script Web App URL
+  // ============================================================
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx63EhG5RJNMz87xQvQ9SF7yP299qHLHOFRAgHHXKxLjgAndrQssOEYt4lY9EM21ovkhw/exec";
+
+  const NUM_QUESTIONS = 3;
+
+  let visitorInfo = {};
+  let selectedQuestions = [];
+  let responses = {};
+  let attemptCount = 0;
+  let usedIndexes = [];
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function pickQuestions() {
+    let pool = allQuestions.map((q, i) => i).filter(i => !usedIndexes.includes(i));
+    if (pool.length < NUM_QUESTIONS) {
+      usedIndexes = [];
+      pool = allQuestions.map((q, i) => i);
+    }
+    const picked = shuffle(pool).slice(0, NUM_QUESTIONS);
+    usedIndexes.push(...picked);
+    return picked.map(i => allQuestions[i]);
+  }
+
+  function startQuiz() {
+    const name    = document.getElementById("visitorName").value.trim();
+    const company = document.getElementById("companyName").value.trim();
+    const site    = document.getElementById("siteName").value.trim();
+    const card    = document.getElementById("cardType").value;
+
+    if (!name || !company || !site || !card) {
+      document.getElementById("reg-error").classList.remove("hidden");
+      return;
+    }
+
+    visitorInfo = { name, company, site, card };
+    document.getElementById("reg-page").classList.add("hidden");
+    document.getElementById("quiz-page").classList.remove("hidden");
+    loadRound();
+  }
+
+  function loadRound() {
+    attemptCount++;
+    responses = {};
+    selectedQuestions = pickQuestions();
+
+    document.getElementById("attempt-label").innerText = "Attempt: " + attemptCount;
+    document.getElementById("quiz-error").classList.add("hidden");
+    document.getElementById("quiz-msg").classList.add("hidden");
+    document.getElementById("submit-btn").disabled = false;
+
+    const container = document.getElementById("quiz-container");
+    container.innerHTML = "";
+
+    selectedQuestions.forEach((q, i) => {
+      const div = document.createElement("div");
+      div.className = "question-block";
+      div.innerHTML =
+        "<div class='lang-line'><span class='lang-label'>EN</span>" + q.en + "</div>" +
+        "<div class='lang-line'><span class='lang-label'>HI</span>" + q.hi + "</div>" +
+        "<div class='lang-line'><span class='lang-label'>MR</span>" + q.mr + "</div>" +
+        "<div class='btn-group'>" +
+          "<button id='yes-" + i + "' onclick='selectAnswer(" + i + ", \"Yes\")'>&#10003; Yes / हाँ / होय</button>" +
+          "<button id='no-" + i + "' onclick='selectAnswer(" + i + ", \"No\")'>&#10007; No / नहीं / नाही</button>" +
+        "</div>";
+      container.appendChild(div);
+    });
+  }
+
+  function selectAnswer(index, answer) {
+    responses[index] = answer;
+    document.getElementById("yes-" + index).className = answer === "Yes" ? "sel-yes" : "";
+    document.getElementById("no-" + index).className  = answer === "No"  ? "sel-no"  : "";
+  }
+
+  function submitQuiz() {
+    document.getElementById("quiz-error").classList.add("hidden");
+
+    if (Object.keys(responses).length < NUM_QUESTIONS) {
+      var errEl = document.getElementById("quiz-error");
+      errEl.innerText = "Please answer all 3 questions before submitting.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    var wrongCount = selectedQuestions.filter(function(q, i) {
+      return responses[i] !== q.correct;
+    }).length;
+
+    if (wrongCount > 0) {
+      var msgEl = document.getElementById("quiz-msg");
+      msgEl.className = "msg warning";
+      msgEl.innerText = "You got " + wrongCount + " answer(s) wrong. Reshuffling with new questions... Please try again!";
+      msgEl.classList.remove("hidden");
+      document.getElementById("submit-btn").disabled = true;
+
+      setTimeout(function() {
+        loadRound();
+      }, 2500);
+    } else {
+      recordAndShowResult();
+    }
+  }
+
+  async function recordAndShowResult() {
+
+    // Show result page immediately
+    document.getElementById("quiz-page").classList.add("hidden");
+    document.getElementById("result-page").classList.remove("hidden");
+
+    document.getElementById("result-detail").innerHTML =
+      "<strong>Name:</strong> " + visitorInfo.name + "<br>" +
+      "<strong>Company:</strong> " + visitorInfo.company + "<br>" +
+      "<strong>Site:</strong> " + visitorInfo.site + "<br>" +
+      "<strong>Card Type:</strong> " + visitorInfo.card + "<br>" +
+      "<strong>Total Attempts to Pass:</strong> " + attemptCount;
+
+    // Build payload for Google Sheets
+    var payload = {
+      fullName:  visitorInfo.name,
+      company:   visitorInfo.company,
+      site:      visitorInfo.site,
+      cardType:  visitorInfo.card,
+      attempts:  attemptCount,
+      result:    "Pass"
+    };
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      document.getElementById("result-msg").innerText =
+        "✓ Your responses have been recorded. Thank you!";
+      document.getElementById("result-msg").className = "msg success";
+
+    } catch (err) {
+      document.getElementById("result-msg").innerText =
+        "Assessment passed! But data could not be saved automatically. Please inform the administrator.";
+      document.getElementById("result-msg").className = "msg warning";
+    }
+  }
+</script>
+</body>
+</html>
+
+```
